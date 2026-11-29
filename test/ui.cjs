@@ -44,6 +44,71 @@ assert(main.includes('JNCRelease.read(key)'));assert(admin.includes('JNCRelease.
 ok('both entry points share deployment settings and preserve migration safeguards');
 
 (async()=>{
+  const source=main.slice(main.indexOf('async function requestSelectedMetaMaskAccount(){'),main.indexOf('async function connectMetaMask(){'));
+  const calls=[];
+  let requestAccounts=()=>Promise.resolve(['0x123']);
+  const context={window:{ethereum:{}},t:key=>key,isMetaMaskPendingError:error=>error.code===-32002,ethereum:{request:({method})=>{
+    calls.push(method);
+    if(method==='wallet_requestPermissions')return Promise.resolve([]);
+    if(method==='eth_accounts')return Promise.resolve(['0x789']);
+    assert.equal(method,'eth_requestAccounts');
+    return requestAccounts();
+  }}};
+  vm.createContext(context);
+  vm.runInContext(source,context);
+  const access=context.requestSelectedMetaMaskAccount();
+  assert.deepEqual(calls,['eth_requestAccounts']);
+  assert.equal(await access,'0x123');
+  requestAccounts=()=>Promise.reject({code:4001});
+  await assert.rejects(context.requestSelectedMetaMaskAccount(),error=>error.code===4001);
+  requestAccounts=()=>Promise.resolve(['0x456']);
+  assert.equal(await context.requestSelectedMetaMaskAccount(),'0x456');
+  requestAccounts=()=>Promise.reject({code:-32002});
+  assert.equal(await context.requestSelectedMetaMaskAccount(),'0x789');
+  requestAccounts=()=>Promise.resolve([]);
+  assert.equal(await context.requestSelectedMetaMaskAccount(),null);
+  ok('wallet access starts immediately and preserves rejection, pending and retry behavior');
+  const attempts=[];
+  const connectionContext={
+    window:{ethereum:{}},PNC_STATE:{wallet:null},PNC_WALLET_CONNECTING:false,
+    PNC_WALLET_CONNECT_ATTEMPT:0,console,t:key=>key,alert:()=>{},
+    requestSelectedMetaMaskAccount:()=>new Promise((resolve,reject)=>attempts.push({resolve,reject})),
+    switchToConfiguredChain:async()=>{},ethereum:{request:async({method})=>{
+      if(method==='wallet_requestPermissions')return new Promise((resolve,reject)=>attempts.push({resolve,reject}));
+      return ['0x456'];
+    }},
+    lc:value=>String(value).toLowerCase(),clearCreatorWork:()=>{},
+    setManualWalletLogout:()=>{},applyWalletIdentity:value=>{connectionContext.PNC_STATE.wallet=value;},
+    installWalletListeners:()=>{},prepareCreatorWorkRecovery:()=>{},renderAll:()=>{},
+    restoreCreatorWorkUIStable:()=>{},refreshPlatform:async()=>{},
+    closeModalElement:()=>{},$:()=>null,
+    isMetaMaskPendingError:error=>error.code===-32002,isMetaMaskUserRejected:error=>error.code===4001
+  };
+  vm.createContext(connectionContext);
+  vm.runInContext(main.match(/function closeWalletModal\(\)\{[^}]*\}/)[0],connectionContext);
+  vm.runInContext(main.slice(main.indexOf('async function connectMetaMask(){'),main.indexOf('async function disconnectWallet(){')),connectionContext);
+  const abandoned=connectionContext.connectMetaMask();
+  const reopened=connectionContext.connectMetaMask();
+  assert.equal(attempts.length,2);
+  attempts[1].reject({code:4001});
+  await reopened;
+  connectionContext.closeWalletModal();
+  assert.equal(connectionContext.PNC_WALLET_CONNECTING,false);
+  const retry=connectionContext.connectMetaMask();
+  assert.equal(attempts.length,3);
+  attempts[0].resolve('0x123');
+  await abandoned;
+  assert.equal(connectionContext.PNC_STATE.wallet,null);
+  assert.equal(connectionContext.PNC_WALLET_CONNECTING,true);
+  attempts[2].reject({code:4001});
+  await retry;
+  assert.equal(connectionContext.PNC_WALLET_CONNECTING,false);
+  const successful=connectionContext.connectMetaMask();
+  attempts[3].resolve('0x456');
+  await successful;
+  assert.equal(connectionContext.PNC_STATE.wallet,'0x456');
+  assert.equal(connectionContext.PNC_WALLET_CONNECTING,false);
+  ok('closing pending wallet connection permits retry and ignores stale responses without unlocking a newer attempt');
   const from='0x1111111111111111111111111111111111111111';
   const token='0x2222222222222222222222222222222222222222';
   const newAddress='0x3333333333333333333333333333333333333333';
