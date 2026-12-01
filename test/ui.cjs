@@ -44,7 +44,7 @@ assert(main.includes('JNCRelease.read(key)'));assert(admin.includes('JNCRelease.
 ok('both entry points share deployment settings and preserve migration safeguards');
 
 (async()=>{
-  const source=main.slice(main.indexOf('async function requestSelectedMetaMaskAccount(){'),main.indexOf('async function connectMetaMask(){'));
+  const source=main.slice(main.indexOf('async function requestSelectedWalletAccount('),main.indexOf('async function connectWallet('));
   const calls=[];
   let requestAccounts=()=>Promise.resolve(['0x123']);
   const context={window:{ethereum:{}},t:key=>key,isMetaMaskPendingError:error=>error.code===-32002,ethereum:{request:({method})=>{
@@ -56,23 +56,23 @@ ok('both entry points share deployment settings and preserve migration safeguard
   }}};
   vm.createContext(context);
   vm.runInContext(source,context);
-  const access=context.requestSelectedMetaMaskAccount();
+  const access=context.requestSelectedWalletAccount();
   assert.deepEqual(calls,['eth_requestAccounts']);
   assert.equal(await access,'0x123');
   requestAccounts=()=>Promise.reject({code:4001});
-  await assert.rejects(context.requestSelectedMetaMaskAccount(),error=>error.code===4001);
+  await assert.rejects(context.requestSelectedWalletAccount(),error=>error.code===4001);
   requestAccounts=()=>Promise.resolve(['0x456']);
-  assert.equal(await context.requestSelectedMetaMaskAccount(),'0x456');
+  assert.equal(await context.requestSelectedWalletAccount(),'0x456');
   requestAccounts=()=>Promise.reject({code:-32002});
-  assert.equal(await context.requestSelectedMetaMaskAccount(),'0x789');
+  assert.equal(await context.requestSelectedWalletAccount(),'0x789');
   requestAccounts=()=>Promise.resolve([]);
-  assert.equal(await context.requestSelectedMetaMaskAccount(),null);
+  assert.equal(await context.requestSelectedWalletAccount(),null);
   ok('wallet access starts immediately and preserves rejection, pending and retry behavior');
   const attempts=[];
   const connectionContext={
-    window:{ethereum:{}},PNC_STATE:{wallet:null},PNC_WALLET_CONNECTING:false,
+    JNC_WALLET_PROVIDERS:[],window:{ethereum:{}},PNC_STATE:{wallet:null},PNC_WALLET_CONNECTING:false,
     PNC_WALLET_CONNECT_ATTEMPT:0,console,t:key=>key,alert:()=>{},
-    requestSelectedMetaMaskAccount:()=>new Promise((resolve,reject)=>attempts.push({resolve,reject})),
+    requestSelectedWalletAccount:()=>new Promise((resolve,reject)=>attempts.push({resolve,reject})),
     switchToConfiguredChain:async()=>{},ethereum:{request:async({method})=>{
       if(method==='wallet_requestPermissions')return new Promise((resolve,reject)=>attempts.push({resolve,reject}));
       return ['0x456'];
@@ -86,15 +86,15 @@ ok('both entry points share deployment settings and preserve migration safeguard
   };
   vm.createContext(connectionContext);
   vm.runInContext(main.match(/function closeWalletModal\(\)\{[^}]*\}/)[0],connectionContext);
-  vm.runInContext(main.slice(main.indexOf('async function connectMetaMask(){'),main.indexOf('async function disconnectWallet(){')),connectionContext);
-  const abandoned=connectionContext.connectMetaMask();
-  const reopened=connectionContext.connectMetaMask();
+  vm.runInContext(main.slice(main.indexOf('async function connectWallet('),main.indexOf('async function disconnectWallet(){')),connectionContext);
+  const abandoned=connectionContext.connectWallet();
+  const reopened=connectionContext.connectWallet();
   assert.equal(attempts.length,2);
   attempts[1].reject({code:4001});
   await reopened;
   connectionContext.closeWalletModal();
   assert.equal(connectionContext.PNC_WALLET_CONNECTING,false);
-  const retry=connectionContext.connectMetaMask();
+  const retry=connectionContext.connectWallet();
   assert.equal(attempts.length,3);
   attempts[0].resolve('0x123');
   await abandoned;
@@ -103,7 +103,7 @@ ok('both entry points share deployment settings and preserve migration safeguard
   attempts[2].reject({code:4001});
   await retry;
   assert.equal(connectionContext.PNC_WALLET_CONNECTING,false);
-  const successful=connectionContext.connectMetaMask();
+  const successful=connectionContext.connectWallet();
   attempts[3].resolve('0x456');
   await successful;
   assert.equal(connectionContext.PNC_STATE.wallet,'0x456');
@@ -205,6 +205,47 @@ ok('both entry points share deployment settings and preserve migration safeguard
     assert.equal(errors.length,0,errors.join('\n'));
     await page.screenshot({path:path.join(root,'test-results/market-desktop.png'),fullPage:true});
     ok('NFT Center loads with maintenance banner and no uncaught script errors');
+    const wallets=await page.evaluate(async()=>{
+      const requests=[];
+      const provider=name=>({
+        request:async({method})=>{requests.push(name+':'+method);return method==='eth_chainId'?'0x89':['0x1111111111111111111111111111111111111111'];},
+        on:()=>{},removeListener:()=>{}
+      });
+      const phantom=provider('Phantom'),rabby=provider('Rabby');
+      window.dispatchEvent(new CustomEvent('eip6963:announceProvider',{detail:{provider:phantom,info:{name:'Phantom',rdns:'app.phantom',uuid:'phantom-test'}}}));
+      window.dispatchEvent(new CustomEvent('eip6963:announceProvider',{detail:{provider:rabby,info:{name:'Rabby',rdns:'io.rabby',uuid:'rabby-test'}}}));
+      window.dispatchEvent(new CustomEvent('eip6963:announceProvider',{detail:{provider:phantom,info:{name:'Phantom',rdns:'app.phantom',uuid:'phantom-test'}}}));
+      const original={switchToConfiguredChain,refreshPlatform,renderAll,prepareCreatorWorkRecovery,restoreCreatorWorkUIStable};
+      try{
+        switchToConfiguredChain=async()=>{};
+        refreshPlatform=async()=>{};
+        renderAll=()=>{};
+        prepareCreatorWorkRecovery=()=>{};
+        restoreCreatorWorkUIStable=()=>{};
+        applyWalletIdentity(null);
+        openWalletModal();
+        const labels=Array.from(document.querySelectorAll('#walletModalActions button')).map(button=>button.textContent);
+        await connectWallet(JNC_WALLET_PROVIDERS.findIndex(item=>item.provider===phantom));
+        const phantomSelected=ethereum===phantom;
+        await connectWallet(JNC_WALLET_PROVIDERS.findIndex(item=>item.provider===rabby));
+        return {labels,requests,phantomSelected,rabbySelected:ethereum===rabby,saved:localStorage.getItem('jnc:selected-evm-wallet')};
+      }finally{
+        ({switchToConfiguredChain,refreshPlatform,renderAll,prepareCreatorWorkRecovery,restoreCreatorWorkUIStable}=original);
+        ethereum=window.ethereum;
+        JNC_SELECTED_WALLET='';
+        localStorage.removeItem('jnc:selected-evm-wallet');
+        applyWalletIdentity(null);
+        installWalletListeners();
+      }
+    });
+    assert.equal(wallets.labels.filter(name=>name==='Phantom').length,1);
+    assert(wallets.labels.includes('Rabby'));
+    assert(wallets.phantomSelected&&wallets.rabbySelected);
+    assert(wallets.requests.includes('Phantom:eth_requestAccounts'));
+    assert(wallets.requests.includes('Rabby:eth_requestAccounts'));
+    assert.equal(wallets.saved,'Rabby');
+    ok('EIP-6963 wallets appear once, connect to their own providers and persist the selected wallet');
+
     const cacheCheck=await page.evaluate(()=>{
       const original=getDeploymentByNftContract;
       try{

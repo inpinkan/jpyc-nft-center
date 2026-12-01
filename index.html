@@ -583,6 +583,9 @@ body.light header .menu .language-option.is-active{background:rgba(84,208,143,.1
 
 <script>
 'use strict';
+let JNC_SELECTED_WALLET='';
+try{JNC_SELECTED_WALLET=localStorage.getItem('jnc:selected-evm-wallet')||'';}catch(_error){}
+let ethereum=JNC_SELECTED_WALLET?null:window.ethereum;
 
 /* JNC v2.8.0 — OGP RESTORE / PUBLIC BROWSE WALLET ISOLATION / BROWSER HISTORY NAVIGATION / LOCALIZED REFRESH RENDERING / DEMAND-DRIVEN RENDERING / SIMPLE MEDIA PATH / MARKETPLACE v2.24.0
    Based on v2.6.1-2 Shared Market State Read Architecture.
@@ -637,11 +640,11 @@ const PNC_I18N=Object.freeze({
     validation:Object.freeze({shopNameRequired:'Shop Name is required.',creatorWalletRequired:'Creator wallet is required.',shopImageRequired:'Shop Image is not selected yet.',shopRequired:'Shop is required.',nftNameRequired:'NFT Name is required.',creatorOwnerRequired:'Creator / Owner wallet is required.',videoRequired:'MP4 Video File is required.',thumbnailRequired:'Thumbnail Image is required.',videoMustMp4:'Video File must be MP4.',nftImageRequired:'NFT Image is required.'}),
     optimization:Object.freeze({videoTitle:'Video Thumbnail Optimization',imageTitle:'Image NFT Optimization',originalThumbnail:'Original thumbnail',optimizedThumbnail:'Optimized thumbnail',videoBody:'Video body',originalMp4Retained:'Original MP4 retained',original:'Original',display:'Display',thumbnail:'Thumbnail',displayReduction:'Display reduction'}),
     urlValidation:Object.freeze({httpsRequired:'URL must start with https://.',xDomainRequired:'X URL must use x.com or twitter.com.',lineDomainRequired:'LINE OpenChat URL must use line.me or openchat.line.me.',invalidUrl:'Enter a valid URL.'}),
-    systemTx:Object.freeze({walletProviderUnavailable:'Wallet provider unavailable.',wrongNetwork:'Wrong network. Switch to {network}.',contractReadEmpty:'Contract read returned no data.',walletChanged:'Connected wallet changed. Reconnect and try again.',transactionTargetInvalid:'Transaction target is not configured for this project.',contractUnavailable:'Configured contract is not available on the active network.',receiptTimeout:'Transaction receipt timed out.',transactionReverted:'{label} reverted.',ownerConfirmationTimeout:'ownerOf confirmation timed out.',networkSwitchIncomplete:'Network switch did not complete.',metamaskNotFound:'MetaMask was not found.'}),
+    systemTx:Object.freeze({walletProviderUnavailable:'Wallet provider unavailable.',wrongNetwork:'Wrong network. Switch to {network}.',contractReadEmpty:'Contract read returned no data.',walletChanged:'Connected wallet changed. Reconnect and try again.',transactionTargetInvalid:'Transaction target is not configured for this project.',contractUnavailable:'Configured contract is not available on the active network.',receiptTimeout:'Transaction receipt timed out.',transactionReverted:'{label} reverted.',ownerConfirmationTimeout:'ownerOf confirmation timed out.',networkSwitchIncomplete:'Network switch did not complete.',providerNotFound:'No EVM wallet was detected.',metamaskNotFound:'No EVM wallet was detected.'}),
     dataError:Object.freeze({listingIdEmpty:'listingIdByNFT returned no data.',listingMalformed:'Listing data returned by the Marketplace is malformed.',offerMalformed:'Offer data returned by the Marketplace is malformed.',auctionMalformed:'Auction data returned by the Marketplace is malformed.',listingMismatch:'Marketplace listing does not match this NFT.',metadataFetchFailed:'NFT metadata could not be loaded.',remoteLoadFailed:'Remote state could not be loaded. HTTP {status}.',kvSaveFailed:'KV state could not be saved. HTTP {status}.'}),
     mediaError:Object.freeze({imageMissing:'Image file is missing.',imageDimensions:'Image dimensions could not be read.',imageDecodeFailed:'Image could not be decoded.',webpConversionFailed:'WebP conversion failed.',pinataCidMissing:'Pinata response did not include a CID / IpfsHash.',fileMissing:'No file selected.',pinataUploadFailed:'Pinata upload failed. HTTP {status}.',mintTokenIdMissing:'Mint succeeded, but the Token ID was not found in the Transfer event.'}),
     creatorSafe:Object.freeze({storageDebugHelp:'The white Chrome suggestions are input history. Data currently held in MarketState can be checked in this Debug section.',walletDataRule:'Wallet-specific code is not used. Permissions are determined from the creator in registered data.',shopImageShared:'Used consistently for Shop cards, Shop pages, and collection listings.',xUrlRule:'Only x.com or twitter.com profile URLs are accepted.',lineUrlRule:'Only line.me or openchat.line.me URLs are accepted.',mintOwnerRule:'After Mint, My Vault is updated from ownerOf(tokenId). The sale price is entered when Listing.',noEditableShopAlert:'No editable Shop was found for this wallet.',onlyCreatorEdit:'Only the Shop creator can edit this Shop.',cannotEdit:'This Shop cannot be edited by the connected wallet.',shopNotFound:'Shop not found.',shopNameRequired:'Shop Name is required.',shopSaved:'Shop changes were saved.',shopUpdateFailed:'Shop update failed.'}),
-    walletTx:Object.freeze({connectRequired:'Connect your wallet using the Connect Wallet button at the top right.',metamaskNotFound:'MetaMask was not found.',metamaskPending:'A MetaMask confirmation window is already open. Check MetaMask.',connectFailed:'MetaMask connection failed.',noAccountSelected:'No wallet account was selected.'}),
+    walletTx:Object.freeze({connectRequired:'Connect your wallet using the Connect Wallet button at the top right.',providerNotFound:'No EVM wallet was detected.',metamaskNotFound:'No EVM wallet was detected.',metamaskPending:'A wallet request is pending. Check the selected wallet.',connectFailed:'Wallet connection failed.',noAccountSelected:'No wallet account was selected.'}),
     creatorTx:Object.freeze({draftSaved:'Draft created. Review the Preview and JSON.',draftCleared:'Draft cleared.',shopDraftMissing:'No Shop Draft is available.',nftDraftMissing:'No NFT Draft is available.',shopDraftInvalid:'The Shop Draft has missing or invalid fields. Check Preview validation.',nftDraftInvalid:'The NFT Draft has missing or invalid fields. Check Preview validation.',mediaRequired:'Select the media file required for Pinata Upload.',uploadStarted:'Pinata Upload started. Keep this page open until it finishes.',uploadComplete:'Pinata Upload completed. Review the Preview and JSON.',uploadFailed:'Pinata Upload failed. Check the console and API configuration.',shopRegistered:'Shop Draft registered in MarketState. It is now available in the Create NFT Shop selector.',shopAlreadyRegistered:'This Shop Draft is already registered.',mintStarted:'Mint started. Check MetaMask.',mintSubmitted:'Mint transaction submitted. Waiting for confirmation.',mintComplete:'Mint completed. My Vault will now refresh.',mintCompleteWithToken:'Mint completed. My Vault will now refresh.\nToken ID: {tokenId}',mintFailed:'Mint failed. Check the console and MetaMask.',mintConfirm:'Mint this NFT? MetaMask will ask you to confirm the transaction.',shopUploadRequired:'Complete Upload Shop Image to Pinata before registering the Shop.',nftUploadRequired:'Complete the NFT media and metadata upload to Pinata before Minting.',registeredState:'Registered in MarketState. This Shop is available in Create NFT.',pinataReadyState:'Pinata Upload completed. IPFS URIs are reflected in the JSON.',pinataUploadingState:'Pinata Uploading… Keep this page open until it finishes.',validationIssues:'Items to review:',validationOk:'Validation OK. The data is ready for the next step.'}),
     marketTx:Object.freeze({transactionFailed:'Transaction failed.',transactionConfirmedSyncPending:'Transaction succeeded on-chain. State confirmation is still pending. Do not submit the transaction again.',updateFailed:'Update failed. The current screen was kept.',feeWalletOnly:'Only the Marketplace Fee Wallet can register NFTs already sold through the legacy Marketplace.',creatorAlreadyRegistered:'Creator information is already registered.',creatorUnknown:'Creator information could not be confirmed.',registerLegacyConfirm:'Register Creator information and mark this NFT as already sold through the legacy Marketplace?',creatorRegistered:'Creator information registered. Switch back to the Owner Wallet and List the NFT again.',ownerOnlyEnableOffers:'Only the Owner Wallet can enable Offers.',creatorMintOnlyEnableOffers:'In this version, Offers can only be enabled by the Creator for an NFT minted after the new Marketplace deployment.',offersAlreadyEnabled:'Offers are already enabled.',enableOffersConfirm:'Enable Offers for this NFT?',offersNotEnabled:'Offers are not enabled for this NFT.',ownerCannotOffer:'The Owner cannot make an Offer on their own NFT.',offerAmountPrompt:'Enter the Offer amount in {currency}.',offerDaysPrompt:'Enter the Offer validity period in days.',offerConfirm:'Deposit {amount} {currency} and create this Offer?',offerCreated:'Offer created. The offered amount is held by the Marketplace.',buyerOnlyCancelOffer:'Only the Buyer who created this Offer can cancel it.',cancelOfferConfirm:'Cancel this Offer and refund the deposited amount?',offerCancelled:'Offer cancelled and the deposited amount was refunded.',ownerOnlyAcceptOffer:'Only the current Owner can accept this Offer.',expiredOffer:'An expired Offer cannot be accepted.',acceptOfferConfirm:'Accept the Offer of {amount} {currency}?',offerAccepted:'Offer accepted. NFT ownership and sale proceeds will refresh.',activeAuctionExists:'This NFT already has an active Auction.',ownerOnlyAuction:'Only the Owner Wallet can create an Auction.',cancelOffersBeforeAuction:'Cancel all active Offers before creating an Auction.',reservePrompt:'Enter the reserve price in {currency}. Minimum is approximately {minimum} {currency}.',buyNowPrompt:'Enter the optional Buy Now price in {currency}. Leave blank for no Buy Now price.',auctionStartPrompt:'Enter the Auction start date and time. Format: YYYY-MM-DD HH:MM',auctionDaysPrompt:'Enter the Auction duration in whole days (1–30).',auctionConfirm:'Create this Auction?\n\nReserve: {reserve} {currency}\nBuy Now: {buyNow}\nStarts: {starts}\nDuration: {days} day(s)\nEnds: {ends}\n\nThe NFT will be held by the Marketplace during the Auction. If approval is not already set, MetaMask will request an Approval transaction followed by the Auction transaction.',auctionCreated:'Auction created. The NFT is now held by the Marketplace.',notActiveAuction:'This is not an active Auction.',auctionEndedFinalize:'The Auction has ended. Use Finalize.',sellerCannotBid:'The Seller cannot bid on their own Auction.',bidPrompt:'Enter a bid. Minimum: {minimum} {currency}.',bidConfirm:'Bid {amount} {currency}? The previous highest bidder’s funds will move to their refund balance.',bidAccepted:'Bid submitted.',buyNowLiveOnly:'Buy Now is only available while the Auction is live.',buyNowNotSet:'No Buy Now price is set.',sellerCannotBuyNow:'The Seller cannot use Buy Now on their own Auction.',buyNowConfirm:'Buy immediately for {amount} {currency}?\nThe NFT and proceeds will be updated without Finalize.{refundNote}\nContinue?',auctionBuyNow:'Buy Now completed. NFT ownership and sale proceeds will refresh.',auctionSellerOnlyCancel:'Only the Auction Seller can cancel this Auction.',auctionWithBidCannotCancel:'An Auction with a bid cannot be cancelled.',cancelAuctionConfirm:'Cancel this Auction and return the NFT to the Seller?',auctionCancelled:'Auction cancelled. The NFT was returned to the Seller.',auctionNotEnded:'The Auction has not reached its end time.',finalizeConfirm:'Finalize this Auction? If there is a winning bidder, the NFT transfer and sale distribution will be completed.',auctionFinalized:'Auction finalized. NFT ownership and sale proceeds will refresh.',noBidRefund:'No bid refund is available.',withdrawRefundConfirm:'Withdraw the bid refund of {amount} {currency}?',bidRefundWithdrawn:'Bid refund withdrawn.',onChainOnlyList:'Only ERC721 On-chain NFTs can be Listed.',marketReadErrorList:'The Marketplace state could not be confirmed, so this NFT cannot be Listed. Reload Storage; if the issue remains, check the console.',ownerOnlyList:'Only the Owner Wallet can List this NFT.',legacyRegistrationRequired:'This NFT was already sold through the legacy Marketplace. Register Creator information once with the Marketplace Fee Wallet, then List it again with the Owner Wallet.',listPricePrompt:'Enter the List price in {currency}.\nMinimum: approximately {minimum} {currency} (subject to the active Marketplace contract minimum).',listBelowMinimum:'The List price is below the minimum value of the active Marketplace minimum.',listConfirm:'Continue with Listing? An Approve transaction will be followed by the List transaction.',listComplete:'Listing completed.\nListing ID: {listingId}',notListed:'This NFT is not Listed.',ownerOnlyUnlist:'Only the Owner Wallet can Unlist this NFT.',unlistConfirm:'Unlist this NFT and remove it from sale?',unlistComplete:'Unlist completed. The NFT is now Not for sale.',ownerCannotBuy:'You cannot Buy an NFT owned by the connected wallet.',buyConfirm:'Continue with Buy? The price and network gas fee are required.',buyComplete:'Buy completed. ownerOf will be read again and My Vault will refresh.',buySyncPending:'Purchase completed. Owner information is being synchronized. Use the manual refresh button to confirm the updated owner.',startDateFormat:'Start date must use YYYY-MM-DD HH:MM.',invalidStartDate:'The start date is invalid.',durationRange:'Auction duration must be a whole number from 1 to 30.',buyNowAboveReserve:'Buy Now price must be greater than or equal to the reserve price.',minimumPrice:'Price must be greater than 0.',offerEnableVerifyFailed:'Offer enablement could not be confirmed.',offerBelowMinimum:'The Offer amount is below the minimum value of the active Marketplace minimum.',offerDaysRange:'Enter an Offer validity period from 1 to 365 days.',offerCreateVerifyFailed:'The Offer could not be confirmed after creation.',offerCancelVerifyFailed:'The Offer still appears active after cancellation.',offerAcceptOwnerVerifyFailed:'ownerOf could not be confirmed after accepting the Offer.',bidBelowMinimum:'The bid is below the minimum bid amount.',bidVerifyFailed:'The highest bidder could not be confirmed after bidding.',highestBidRefundNote:'\nThe current highest bid will move to the bidder’s refund balance.',buyNowOwnerVerifyFailed:'ownerOf could not be confirmed after Buy Now.',auctionCancelVerifyFailed:'The Auction still appears active after cancellation.',finalizeVerifyFailed:'The Auction still appears active after Finalize.',winnerOwnerVerifyFailed:'ownerOf could not be confirmed after the winning bid.',refundBalanceVerifyFailed:'The refund balance could not be confirmed after withdrawal.',reserveBelowMinimum:'The reserve price is below the minimum value of the active Marketplace minimum.',buyNowBelowMinimum:'The Buy Now price is below the minimum value of the active Marketplace minimum.',buyNowMustExceedReserve:'The Buy Now price must be higher than the reserve price.',auctionStartTooSoon:'The Auction start time must be at least 1 minute in the future.',auctionDurationDays:'Auction duration must be a whole number from 1 to 30 days.',auctionCreateVerifyFailed:'The Auction state could not be confirmed after creation.',listOnChainVerifyFailed:'List succeeded on-chain, but Marketplace state verification failed. Do not submit another List transaction.',buyOwnerVerifyFailed:'Buy succeeded on-chain, but ownerOf verification failed.',walletNoLongerOwner:'The connected wallet is no longer the NFT owner.',newOwnerVerifyFailed:'The new owner could not be confirmed.'}),
     vaultTx:Object.freeze({addressCopied:'Wallet address copied.',nftUnavailable:'This NFT is no longer transferable. Reload My Vault.',invalidAddress:'Enter a valid 42-character EVM address.',sameAddress:'The destination is the connected wallet. Enter a different address.',zeroAddress:'The zero address cannot receive this NFT.',removeFromMarketFirst:'Unlist or cancel the Auction before sending this NFT.',sendConfirm:'Send this NFT?\n\nNFT: {name}\nToken ID: {tokenId}\nTo: {to}\n\nThis blockchain transfer cannot normally be reversed.',sendComplete:'NFT Send completed.\nNew owner: {owner}',sendFailed:'NFT Send failed.'}),
@@ -684,11 +687,11 @@ const PNC_I18N=Object.freeze({
     validation:Object.freeze({shopNameRequired:'ショップ名を入力してください。',creatorWalletRequired:'クリエイターのウォレットが必要です。',shopImageRequired:'ショップ画像が選択されていません。',shopRequired:'ショップを選択してください。',nftNameRequired:'NFT名を入力してください。',creatorOwnerRequired:'クリエイター／所有者ウォレットが必要です。',videoRequired:'MP4動画ファイルが必要です。',thumbnailRequired:'サムネイル画像が必要です。',videoMustMp4:'動画ファイルはMP4形式にしてください。',nftImageRequired:'NFT画像が必要です。'}),
     optimization:Object.freeze({videoTitle:'動画サムネイル最適化',imageTitle:'画像NFT最適化',originalThumbnail:'元のサムネイル',optimizedThumbnail:'最適化後のサムネイル',videoBody:'動画本体',originalMp4Retained:'元のMP4を保持',original:'元ファイル',display:'表示用',thumbnail:'サムネイル',displayReduction:'表示用削減率'}),
     urlValidation:Object.freeze({httpsRequired:'URLはhttps://から始めてください。',xDomainRequired:'XのURLはx.comまたはtwitter.comを使用してください。',lineDomainRequired:'LINE OpenChatのURLはline.meまたはopenchat.line.meを使用してください。',invalidUrl:'有効なURLを入力してください。'}),
-    systemTx:Object.freeze({walletProviderUnavailable:'ウォレットプロバイダーを利用できません。',wrongNetwork:'ネットワークが違います。{network}へ切り替えてください。',contractReadEmpty:'コントラクトの読込結果が空です。',walletChanged:'接続中のウォレットが変更されました。接続し直してもう一度お試しください。',transactionTargetInvalid:'このプロジェクトで設定されていない送信先です。',contractUnavailable:'現在のネットワークに設定済みコントラクトがありません。',receiptTimeout:'トランザクションの確定待ちがタイムアウトしました。',transactionReverted:'{label}は失敗しました。',ownerConfirmationTimeout:'ownerOfの確認がタイムアウトしました。',networkSwitchIncomplete:'ネットワークの切り替えが完了しませんでした。',metamaskNotFound:'MetaMaskが見つかりません。'}),
+    systemTx:Object.freeze({walletProviderUnavailable:'ウォレットプロバイダーを利用できません。',wrongNetwork:'ネットワークが違います。{network}へ切り替えてください。',contractReadEmpty:'コントラクトの読込結果が空です。',walletChanged:'接続中のウォレットが変更されました。接続し直してもう一度お試しください。',transactionTargetInvalid:'このプロジェクトで設定されていない送信先です。',contractUnavailable:'現在のネットワークに設定済みコントラクトがありません。',receiptTimeout:'トランザクションの確定待ちがタイムアウトしました。',transactionReverted:'{label}は失敗しました。',ownerConfirmationTimeout:'ownerOfの確認がタイムアウトしました。',networkSwitchIncomplete:'ネットワークの切り替えが完了しませんでした。',providerNotFound:'EVMウォレットが検出されませんでした。',metamaskNotFound:'EVMウォレットが検出されませんでした。'}),
     dataError:Object.freeze({listingIdEmpty:'listingIdByNFTからデータが返りませんでした。',listingMalformed:'Marketplaceから返された出品データが不正です。',offerMalformed:'Marketplaceから返されたオファーデータが不正です。',auctionMalformed:'Marketplaceから返されたオークションデータが不正です。',listingMismatch:'Marketplaceの出品情報がこのNFTと一致しません。',metadataFetchFailed:'NFTメタデータを読み込めませんでした。',remoteLoadFailed:'リモート状態を読み込めませんでした。HTTP {status}。',kvSaveFailed:'KV状態を保存できませんでした。HTTP {status}。'}),
     mediaError:Object.freeze({imageMissing:'画像ファイルがありません。',imageDimensions:'画像サイズを取得できませんでした。',imageDecodeFailed:'画像を読み込めませんでした。',webpConversionFailed:'WebP変換に失敗しました。',pinataCidMissing:'Pinataの応答にCID／IpfsHashが含まれていません。',fileMissing:'ファイルが選択されていません。',pinataUploadFailed:'Pinataへのアップロードに失敗しました。HTTP {status}。',mintTokenIdMissing:'ミントは成功しましたが、TransferイベントからToken IDを取得できませんでした。'}),
     creatorSafe:Object.freeze({storageDebugHelp:'白いChrome候補は入力履歴です。現在MarketStateに保持されているデータは、このデバッグ欄で確認できます。',walletDataRule:'ウォレットごとの個別コードは使用していません。権限は登録データ内のcreatorから判定します。',shopImageShared:'ショップカード、ショップページ、コレクション一覧で共通して使用されます。',xUrlRule:'x.comまたはtwitter.comのプロフィールURLだけを使用できます。',lineUrlRule:'line.meまたはopenchat.line.meのURLだけを使用できます。',mintOwnerRule:'ミント後、My VaultはownerOf(tokenId)から更新されます。販売価格は出品時に入力します。',noEditableShopAlert:'このウォレットで編集できるショップがありません。',onlyCreatorEdit:'ショップを編集できるのは作成者だけです。',cannotEdit:'接続中のウォレットではこのショップを編集できません。',shopNotFound:'ショップが見つかりません。',shopNameRequired:'ショップ名を入力してください。',shopSaved:'ショップの変更を保存しました。',shopUpdateFailed:'ショップの更新に失敗しました。'}),
-    walletTx:Object.freeze({connectRequired:'右上のウォレット接続ボタンからウォレットを接続してください。',metamaskNotFound:'MetaMaskが見つかりません。',metamaskPending:'MetaMaskの確認画面がすでに開いています。MetaMaskを確認してください。',connectFailed:'MetaMaskへの接続に失敗しました。',noAccountSelected:'ウォレットアカウントが選択されませんでした。'}),
+    walletTx:Object.freeze({connectRequired:'右上のウォレット接続ボタンからウォレットを接続してください。',providerNotFound:'EVMウォレットが検出されませんでした。',metamaskNotFound:'EVMウォレットが検出されませんでした。',metamaskPending:'ウォレットの確認待ちです。選択したウォレットを確認してください。',connectFailed:'ウォレットへの接続に失敗しました。',noAccountSelected:'ウォレットアカウントが選択されませんでした。'}),
     creatorTx:Object.freeze({draftSaved:'下書きを作成しました。プレビューとJSONを確認してください。',draftCleared:'下書きを消去しました。',shopDraftMissing:'ショップの下書きがありません。',nftDraftMissing:'NFTの下書きがありません。',shopDraftInvalid:'ショップ下書きに不足または無効な項目があります。プレビューの検証結果を確認してください。',nftDraftInvalid:'NFT下書きに不足または無効な項目があります。プレビューの検証結果を確認してください。',mediaRequired:'Pinataへアップロードするメディアファイルを選択してください。',uploadStarted:'Pinataへのアップロードを開始しました。完了するまでこのページを開いたままにしてください。',uploadComplete:'Pinataへのアップロードが完了しました。プレビューとJSONを確認してください。',uploadFailed:'Pinataへのアップロードに失敗しました。コンソールとAPI設定を確認してください。',shopRegistered:'ショップ下書きをMarketStateへ登録しました。Create NFTのショップ選択で使用できます。',shopAlreadyRegistered:'このショップ下書きはすでに登録されています。',mintStarted:'ミントを開始しました。MetaMaskを確認してください。',mintSubmitted:'ミントトランザクションを送信しました。確定を待っています。',mintComplete:'ミントが完了しました。My Vaultを更新します。',mintCompleteWithToken:'ミントが完了しました。My Vaultを更新します。\nToken ID：{tokenId}',mintFailed:'ミントに失敗しました。コンソールとMetaMaskを確認してください。',mintConfirm:'このNFTをミントしますか？MetaMaskでトランザクション確認が表示されます。',shopUploadRequired:'ショップを登録する前に、ショップ画像のPinataアップロードを完了してください。',nftUploadRequired:'ミントする前に、NFTメディアとメタデータのPinataアップロードを完了してください。',registeredState:'MarketStateへ登録済みです。Create NFTでこのショップを選択できます。',pinataReadyState:'Pinataへのアップロードが完了し、IPFS URIがJSONへ反映されました。',pinataUploadingState:'Pinataへアップロード中です。完了するまでこのページを開いたままにしてください。',validationIssues:'確認が必要な項目：',validationOk:'検証OKです。次の工程へ進めます。'}),
     marketTx:Object.freeze({
       transactionFailed:'トランザクションに失敗しました。',transactionConfirmedSyncPending:'トランザクションはオンチェーンで成功しました。状態の反映確認を待っています。同じトランザクションを再送信しないでください。',updateFailed:'更新に失敗しました。現在の画面はそのまま保持されます。',feeWalletOnly:'旧Marketplaceで販売済みのNFT情報を登録できるのはマーケット手数料ウォレットだけです。',creatorAlreadyRegistered:'クリエイター情報はすでに登録されています。',creatorUnknown:'クリエイター情報を確認できませんでした。',registerLegacyConfirm:'クリエイター情報を登録し、このNFTを旧Marketplaceで販売済みとして記録しますか？',creatorRegistered:'クリエイター情報を登録しました。所有者ウォレットへ戻して、もう一度NFTを出品してください。',
@@ -2475,7 +2478,7 @@ function toHex(n){return'0x'+BigInt(n).toString(16).padStart(64,'0');}function a
 function sig4(signature){return{'ownerOf(uint256)':'0x6352211e','tokenURI(uint256)':'0xc87b56dd','mint(address,string)':'0xd0def521','approve(address,uint256)':'0x095ea7b3','safeTransferFrom(address,address,uint256)':'0x42842e0e','getApproved(uint256)':'0x081812fc','createListing(address,uint256,uint256,address)':'0x0bb50032','buy(uint256)':'0xd96a094a','cancelListing(uint256)':'0x305a67a8','listingIdByNFT(address,uint256)':'0x762b511a','listings(uint256)':'0xde74e57b','originRegistered(address,uint256)':'0xec95f0b8','primarySaleCompleted(address,uint256)':'0x5195dbc5','registerNFTOrigin(address,uint256,address,bool)':'0xb2251fbe','registerNFTOriginByOwner(address,uint256)':'0xa5c27c93','createOffer(address,uint256,uint256,uint64,address)':'0x7c22453a','cancelOffer(uint256)':'0xef706adf','acceptOffer(uint256)':'0xc815729d','getActiveOfferIdsByNFT(address,uint256)':'0x96973359','offers(uint256)':'0x8a72ea6a','createAuction(address,uint256,uint256,uint256,uint64,uint32,address)':'0xea9d2b65','buyNowAuction(uint256)':'0xe324bd1f','bid(uint256,uint256)':'0x598647f8','withdrawBidRefund(address)':'0x2954e1f4','cancelAuction(uint256)':'0x96b5a755','finalizeAuction(uint256)':'0xe8083863','isAuctionEnded(uint256)':'0x998f1b87','getAuctionCore(uint256)':'0x46a0d9b9','getAuctionBidState(uint256)':'0x97bdebd7','auctionIdByNFT(address,uint256)':'0xbccaff48','pendingBidRefunds(address,address)':'0x0cf8a407','paymentTokenConfigs(address)':'0xcf120c6a','decimals()':'0x313ce567'}[signature];}
 function utf8ToHex(str){return Array.from(new TextEncoder().encode(String(str||''))).map(b=>b.toString(16).padStart(2,'0')).join('');}function encodeAbiStringWord(str){const hex=utf8ToHex(str);const len=(hex.length/2).toString(16).padStart(64,'0');return len+hex.padEnd(Math.ceil(hex.length/64)*64,'0');}function encodeMintCall(to,uri){return sig4('mint(address,string)')+addrWord(to)+'40'.padStart(64,'0')+encodeAbiStringWord(uri);}function encodeApproveCall(to,tokenId){return sig4('approve(address,uint256)')+addrWord(to)+toHex(tokenId).slice(2);}function encodeSafeTransferFromCall(from,to,tokenId){return sig4('safeTransferFrom(address,address,uint256)')+addrWord(from)+addrWord(to)+toHex(tokenId).slice(2);}function encodeCreateListingCall(nftContract,tokenId,priceWei,paymentToken){return sig4('createListing(address,uint256,uint256,address)')+addrWord(nftContract)+toHex(tokenId).slice(2)+toHex(priceWei).slice(2)+addrWord(paymentToken);}function encodeBuyCall(listingId){return sig4('buy(uint256)')+toHex(listingId).slice(2);}function encodeCancelListingCall(listingId){return sig4('cancelListing(uint256)')+toHex(listingId).slice(2);}function encodeCreateOfferCall(nftContract,tokenId,amount,expiresAt,paymentToken){return sig4('createOffer(address,uint256,uint256,uint64,address)')+addrWord(nftContract)+toHex(tokenId).slice(2)+toHex(amount).slice(2)+toHex(expiresAt).slice(2)+addrWord(paymentToken);}function encodeCancelOfferCall(offerId){return sig4('cancelOffer(uint256)')+toHex(offerId).slice(2);}function encodeAcceptOfferCall(offerId){return sig4('acceptOffer(uint256)')+toHex(offerId).slice(2);}function encodeCreateAuctionCall(nftContract,tokenId,reserveWei,buyNowWei,startAt,durationDays,paymentToken){return sig4('createAuction(address,uint256,uint256,uint256,uint64,uint32,address)')+addrWord(nftContract)+toHex(tokenId).slice(2)+toHex(reserveWei).slice(2)+toHex(buyNowWei).slice(2)+toHex(startAt).slice(2)+toHex(durationDays).slice(2)+addrWord(paymentToken);}function encodeBidCall(auctionId,amount){return sig4('bid(uint256,uint256)')+toHex(auctionId).slice(2)+toHex(amount).slice(2);}function encodeBuyNowAuctionCall(auctionId){return sig4('buyNowAuction(uint256)')+toHex(auctionId).slice(2);}function encodeCancelAuctionCall(auctionId){return sig4('cancelAuction(uint256)')+toHex(auctionId).slice(2);}function encodeFinalizeAuctionCall(auctionId){return sig4('finalizeAuction(uint256)')+toHex(auctionId).slice(2);}function encodeWithdrawBidRefundCall(paymentToken){return sig4('withdrawBidRefund(address)')+addrWord(paymentToken);}function decodeBool(hex){return !!(hex&&hex!=='0x'&&BigInt(hex)!==0n);}function decodeUintArray(hex){const w=words(hex);if(w.length<2)return[];const offset=Number(BigInt('0x'+w[0])/32n),length=Number(BigInt('0x'+w[offset]));return w.slice(offset+1,offset+1+length).map(x=>BigInt('0x'+x).toString());}
 function normalizeChainId(value){const raw=String(value||'').toLowerCase();if(!raw)return'';try{return'0x'+BigInt(raw).toString(16);}catch(e){return raw;}}
-async function getActiveChainId(){if(!window.ethereum)return'';return normalizeChainId(await ethereum.request({method:'eth_chainId'}));}
+async function getActiveChainId(){if(!ethereum)return'';return normalizeChainId(await ethereum.request({method:'eth_chainId'}));}
 function chainConfigFrom(value){
   if(value&&typeof value==='object'&&value.chainId)return value;
   const key=String(value||'').trim().toLowerCase();
@@ -2502,7 +2505,7 @@ function getTargetChainKey(target){
   return'';
 }
 async function assertConfiguredChain(chainOrKey=null){
-  if(!window.ethereum)throw new Error(t('systemTx.walletProviderUnavailable'));
+  if(!ethereum)throw new Error(t('systemTx.walletProviderUnavailable'));
   const chain=chainConfigFrom(chainOrKey),active=await getActiveChainId();
   if(!isConfiguredChain(active,chain))throw new Error(t('systemTx.wrongNetwork',{network:chain.name}));
   return active;
@@ -2529,8 +2532,8 @@ async function ethCall(to,data,chainOrKey=null){
   const targetChain=chainConfigFrom(targetChainKey);
   let result;
   const walletSessionActive=!!PNC_STATE.wallet;
-  const active=(walletSessionActive&&window.ethereum)?await getActiveChainId():'';
-  if(walletSessionActive&&window.ethereum&&isConfiguredChain(active,targetChain)){
+  const active=(walletSessionActive&&ethereum)?await getActiveChainId():'';
+  if(walletSessionActive&&ethereum&&isConfiguredChain(active,targetChain)){
     result=await ethereum.request({method:'eth_call',params:[{to,data},'latest']});
   }else{
     result=await publicRpcRequest(targetChain,'eth_call',[{to,data},'latest']);
@@ -2580,7 +2583,7 @@ async function getReceipt(txHash,chainOrKey=null){
   const hash=String(txHash||'');
   const trackedChain=chainOrKey||JNC_PENDING_TX_CHAINS.get(hash.toLowerCase())||null;
   let walletError=null;
-  if(window.ethereum){
+  if(ethereum){
     try{
       const targetChain=trackedChain?chainConfigFrom(trackedChain):null;
       const active=await getActiveChainId();
@@ -2598,7 +2601,7 @@ async function getReceipt(txHash,chainOrKey=null){
       if(!walletError)walletError=error;
     }
   }
-  if(walletError&&trackedChain&&!window.ethereum)throw walletError;
+  if(walletError&&trackedChain&&!ethereum)throw walletError;
   return null;
 }
 async function waitForReceipt(txHash,attempts=45,delayMs=4000,chainOrKey=null){
@@ -3157,9 +3160,9 @@ async function loadBlockchainState(options={}){
   const walletSnapshot=PNC_STATE.wallet||null;
   const creatorSnapshot=structuredCopy(PNC_STATE.creator||emptyCreatorState());
   const walletSessionActive=!!walletSnapshot;
-  const chainSnapshot=(walletSessionActive&&window.ethereum)?await getActiveChainId():'';
+  const chainSnapshot=(walletSessionActive&&ethereum)?await getActiveChainId():'';
   const nextState=await createMarketState(walletSnapshot,creatorSnapshot,chainSnapshot,options);
-  const chainNow=(walletSessionActive&&window.ethereum)?await getActiveChainId():'';
+  const chainNow=(walletSessionActive&&ethereum)?await getActiveChainId():'';
   if(generation!==PNC_REFRESH_GENERATION||lc(PNC_STATE.wallet)!==lc(walletSnapshot)||chainNow!==chainSnapshot){
     PNC_REFRESH_QUEUED=true;
     return null;
@@ -3269,7 +3272,54 @@ function closeModalElement(modal,onClosed){
     if(typeof onClosed==='function')onClosed();
   },PNC_MODAL_CLOSE_MS);
 }
-function walletModalHtmlConnected(){return`<button class="wallet-option" onclick="disconnectWallet()">${esc(t('wallet.logout'))}</button>`;}function walletModalHtmlDisconnected(){return`<button class="wallet-option" onclick="connectMetaMask()">🦊 MetaMask</button>`;}function openWalletModal(){const modal=$('walletModal'),status=$('walletModalStatus'),actions=$('walletModalActions'),title=modal?.querySelector('h2');if(PNC_STATE.wallet){if(title)title.textContent=t('wallet.connectedTitle');if(status)status.textContent=short(PNC_STATE.wallet);if(actions)actions.innerHTML=walletModalHtmlConnected();}else{if(title)title.textContent=t('wallet.connectTitle');if(status)status.textContent=t('wallet.chooseProvider');if(actions)actions.innerHTML=walletModalHtmlDisconnected();}prepareModalOpen(modal);modal?.classList.add('show');}function closeWalletModal(){PNC_WALLET_CONNECT_ATTEMPT++;PNC_WALLET_CONNECTING=false;closeModalElement($('walletModal'));}function isMetaMaskPendingError(e){return e&&e.code===-32002;}function isMetaMaskUserRejected(e){return e&&e.code===4001;}
+const JNC_WALLET_PROVIDERS=[];
+let JNC_WALLET_LISTENER_PROVIDER=null;
+function addWalletProvider(provider,info={}){
+  if(!provider||typeof provider.request!=='function')return;
+  const existing=JNC_WALLET_PROVIDERS.find(item=>item.provider===provider);
+  if(existing){if(info.name)existing.name=info.name;return;}
+  const name=info.name||(provider.isPhantom?'Phantom':provider.isRabby?'Rabby':provider.isOkxWallet?'OKX Wallet':provider.isCoinbaseWallet?'Coinbase Wallet':provider.isBraveWallet?'Brave Wallet':provider.isMetaMask?'MetaMask':'EVM Wallet');
+  JNC_WALLET_PROVIDERS.push({provider,name});
+  if(JNC_SELECTED_WALLET===name&&!ethereum){
+    ethereum=provider;
+    installWalletListeners();
+  }
+  if($('walletModal')?.classList.contains('show')&&!PNC_STATE.wallet){
+    $('walletModalActions').innerHTML=walletModalHtmlDisconnected();
+  }
+}
+function discoverWalletProviders(){
+  const injected=window.ethereum?.providers;
+  if(Array.isArray(injected))injected.forEach(provider=>addWalletProvider(provider));
+  addWalletProvider(window.phantom?.ethereum,{name:'Phantom'});
+  addWalletProvider(window.okxwallet,{name:'OKX Wallet'});
+  if(!Array.isArray(injected)||!injected.length)addWalletProvider(window.ethereum);
+  window.dispatchEvent(new Event('eip6963:requestProvider'));
+}
+window.addEventListener('eip6963:announceProvider',event=>{
+  addWalletProvider(event.detail?.provider,event.detail?.info);
+});
+function walletModalHtmlConnected(){return `<button class="wallet-option" onclick="disconnectWallet()">${esc(t('wallet.logout'))}</button>`;}
+function walletModalHtmlDisconnected(){
+  return JNC_WALLET_PROVIDERS.map((item,index)=>`<button class="wallet-option" onclick="connectWallet(${index})">${esc(item.name)}</button>`).join('')||`<p class="meta">${esc(t('walletTx.providerNotFound'))}</p>`;
+}
+function openWalletModal(){
+  discoverWalletProviders();
+  const modal=$('walletModal'),status=$('walletModalStatus'),actions=$('walletModalActions'),title=modal?.querySelector('h2');
+  if(PNC_STATE.wallet){
+    if(title)title.textContent=t('wallet.connectedTitle');
+    if(status)status.textContent=short(PNC_STATE.wallet);
+    if(actions)actions.innerHTML=walletModalHtmlConnected();
+  }else{
+    if(title)title.textContent=t('wallet.connectTitle');
+    if(status)status.textContent=t('wallet.chooseProvider');
+    if(actions)actions.innerHTML=walletModalHtmlDisconnected();
+  }
+  prepareModalOpen(modal);modal?.classList.add('show');
+}
+function closeWalletModal(){PNC_WALLET_CONNECT_ATTEMPT++;PNC_WALLET_CONNECTING=false;closeModalElement($('walletModal'));}
+function isMetaMaskPendingError(e){return e&&e.code===-32002;}
+function isMetaMaskUserRejected(e){return e&&e.code===4001;}
 function walletAddChainParams(chainOrKey=getActiveChainConfig()){
   const chain=chainConfigFrom(chainOrKey);
   if(chain?.family!=='evm')throw new Error('Only EVM chains are supported by this wallet adapter.');
@@ -3298,27 +3348,41 @@ async function switchToConfiguredChain(chainOrKey=getActiveChainConfig()){
   if(confirmed!==target)throw new Error(t('systemTx.networkSwitchIncomplete'));
   return confirmed;
 }
-async function requestSelectedMetaMaskAccount(){
-  if(!window.ethereum)throw new Error(t('systemTx.metamaskNotFound'));
+async function requestSelectedWalletAccount(provider=ethereum){
+  if(!provider)throw new Error(t('walletTx.providerNotFound'));
   // Request access directly from the click so MetaMask can open its unlock/connect UI.
   let accounts;
   try{
-    accounts=await ethereum.request({method:'eth_requestAccounts'});
+    accounts=await provider.request({method:'eth_requestAccounts'});
   }catch(error){
     if(!isMetaMaskPendingError(error))throw error;
     // An unlock window can be closed without settling the original request.
-    await ethereum.request({method:'wallet_requestPermissions',params:[{eth_accounts:{}}]});
-    accounts=await ethereum.request({method:'eth_accounts'});
+    await provider.request({method:'wallet_requestPermissions',params:[{eth_accounts:{}}]});
+    accounts=await provider.request({method:'eth_accounts'});
   }
   return accounts&&accounts[0]?accounts[0]:null;
 }
-async function connectMetaMask(){
-  if(!window.ethereum){alert(t('walletTx.metamaskNotFound'));return;}
+async function connectWallet(providerIndex){
+  const choice=JNC_WALLET_PROVIDERS[providerIndex];
+  if(choice){
+    const changed=ethereum!==choice.provider;
+    ethereum=choice.provider;
+    JNC_SELECTED_WALLET=choice.name;
+    try{localStorage.setItem('jnc:selected-evm-wallet',choice.name);}catch(_error){}
+    if(changed){
+      clearTimeout(PNC_WALLET_EVENT_TIMER);
+      if(PNC_STATE.wallet)clearCreatorWork(PNC_STATE.wallet);
+      applyWalletIdentity(null);
+      installWalletListeners();
+    }
+  }
+  if(!ethereum){alert(t('walletTx.metamaskNotFound'));return;}
   PNC_WALLET_CONNECTING=true;
   const attempt=++PNC_WALLET_CONNECT_ATTEMPT;
   try{
     const previousWallet=PNC_STATE.wallet;
-    const selected=await requestSelectedMetaMaskAccount();
+    const provider=ethereum;
+    const selected=await requestSelectedWalletAccount(provider);
     if(attempt!==PNC_WALLET_CONNECT_ATTEMPT)return;
     if(!selected)throw new Error(t('walletTx.noAccountSelected'));
     await switchToConfiguredChain();
@@ -3350,7 +3414,7 @@ async function disconnectWallet(){
   JNC_PENDING_RECOVERY_PAGE='';
   PNC_CREATOR_TAB='dashboard';
 
-  if(window.ethereum){
+  if(ethereum){
     try{
       await ethereum.request({
         method:'wallet_revokePermissions',
@@ -3395,7 +3459,7 @@ function scheduleWalletStateRefresh(){
   },180);
 }
 async function recoverAuthorizedWallet(options={}){
-  if(!window.ethereum||PNC_WALLET_CONNECTING||PNC_WALLET_RECOVERING||isManualWalletLogout())return false;
+  if(!ethereum||PNC_WALLET_CONNECTING||PNC_WALLET_RECOVERING||isManualWalletLogout())return false;
   captureActiveCreatorWork();
   PNC_WALLET_RECOVERING=true;
   try{
@@ -3431,10 +3495,16 @@ function handleVisibleWalletRecovery(){
   if(document.visibilityState==='visible')scheduleAuthorizedWalletRecovery();
 }
 function installWalletListeners(){
-  if(!window.ethereum||window.__PNC_WALLET_LISTENERS__)return;
+  if(!ethereum)return;
+  if(JNC_WALLET_LISTENER_PROVIDER!==ethereum){
+    JNC_WALLET_LISTENER_PROVIDER?.removeListener?.('accountsChanged',scheduleWalletStateRefresh);
+    JNC_WALLET_LISTENER_PROVIDER?.removeListener?.('chainChanged',scheduleWalletStateRefresh);
+    JNC_WALLET_LISTENER_PROVIDER=ethereum;
+    ethereum.on?.('accountsChanged',scheduleWalletStateRefresh);
+    ethereum.on?.('chainChanged',scheduleWalletStateRefresh);
+  }
+  if(window.__PNC_WALLET_LISTENERS__)return;
   window.__PNC_WALLET_LISTENERS__=true;
-  ethereum.on?.('accountsChanged',scheduleWalletStateRefresh);
-  ethereum.on?.('chainChanged',scheduleWalletStateRefresh);
   window.addEventListener('pageshow',scheduleAuthorizedWalletRecovery);
   window.addEventListener('focus',scheduleAuthorizedWalletRecovery);
   document.addEventListener('visibilitychange',handleVisibleWalletRecovery);
@@ -3995,7 +4065,7 @@ function clearCreatorDraft(type){const creator=ensureCreatorState();if(type==='s
     return;
   }
   if(!metadataUri){alert(t('creatorTx.nftUploadRequired'));return;}
-  if(!window.ethereum){alert(t('walletTx.metamaskNotFound'));return;}
+  if(!ethereum){alert(t('walletTx.metamaskNotFound'));return;}
   if(!confirm(t('creatorTx.mintConfirm')))return;
   let receipt=null;
   try{
@@ -5024,6 +5094,7 @@ function closeLegal(event){
 function clearSearchUI(){const input=$('searchInput'),box=$('searchResults');if(input){input.value='';input.blur();}if(box){box.classList.remove('show');box.innerHTML='';}}function selectSearchCollection(collectionId){clearSearchUI();openCollection(collectionId);}function selectSearchNFT(id){clearSearchUI();showDetailById(id);}function openCollection(collectionId){if(PNC_STATE.activeCollectionId!==collectionId)JNC_RENDER_WINDOWS.collection=JNC_RENDER_LIMITS.collectionInitial;renderCollectionPage(PNC_STATE,collectionId);showPage('collectionPage');scheduleDemandMarketObserver();}function showDetailById(id,options={}){const n=resolveNftReference(id);if(!n)return;if(options.history!==false)writeJncHistory('push',{pageId:activePageId(),nftRef:nftReference(n)});const detailBox=$('nftDetailBox');detailBox.dataset.nftRef=nftReference(n);const c=PNC_STATE.collections.find(x=>x.id===n.collectionId)||{};const desc=n.description||(n.metadata&&n.metadata.description)||'';$('nftDetailBox').innerHTML=`<div class="detail-toolbar"><button class="detail-close" onclick="closeNftDetail()">×</button></div><div class="detail-head">${renderNFTMedia(n,'detail')}<div class="detail-summary"><div class="detail-title">${esc(n.name)}</div><div class="meta">${esc(c.name||n.collectionName||'-')} ${c.verified?'<span class="badge">✔</span>':''}</div>${priceLine(n)}${shopSocialHtml(c)}<div class="badge-row"><span class="badge ${statusClass(n)}">${esc(statusLabel(n))}</span>${chainBadgeHtml(n)}${paymentTokenBadgeHtml(n,true)}</div></div></div>${desc?`<div class="detail-section"><div class="detail-section-title">${esc(t('detail.description'))}</div><div class="meta">${esc(desc)}</div></div>`:''}<div class="detail-section"><div class="detail-section-title">${esc(t('detail.information'))}</div><div class="detail-info-grid"><div>${utilityPlainInfoRow(t('detail.nftId'),displayNFTId(n),t('detail.nftId'))}${infoRow(t('common.chain'),getNFTPaymentProfile(n).chain.name)}${infoRow('Payment Token',getNFTPaymentProfile(n).paymentToken.symbol||getNFTPaymentProfile(n).paymentToken.displaySymbol)}${infoRow(t('detail.mediaType'),resolveNFTMedia(n).mediaType==='video'?t('detail.videoNft'):t('detail.imageNft'))}${utilityPlainInfoRow(t('common.tokenId'),n.tokenId||'-',t('common.tokenId'))}${infoRow(t('detail.collection'),c.name||n.collectionName||'-')}${utilityInfoRow(t('common.contract'),n.contractAddress,t('common.contract'))}</div><div>${utilityStaticAddressRow(t('common.owner'),n.owner)}${utilityStaticAddressRow(t('common.creator'),n.creator)}${infoRow(t('detail.primarySale'),n.primarySaleCompleted?t('detail.completed'):t('detail.notCompleted'))}${n.utility?infoRow(t('creator.utility'),n.utility):''}${infoRow(t('detail.seller'),displayAddress(n.seller))}${infoRow(t('detail.listingId'),n.listingId||'-')}${infoRow(t('detail.activeOffers'),(n.offers||[]).length)}${n.auction?infoRow(t('marketUi.auctionId'),n.auction.auctionId):''}${n.auction?infoRow(t('detail.auctionSeller'),displayAddress(n.auction.seller)):''}</div></div></div>${nftUtilityPanelHtml(n)}<div class="detail-section"><div class="detail-section-title">${esc(t('common.offers'))}</div>${offerListHtml(n)}</div><div class="detail-section"><div class="detail-section-title">${esc(t('common.auction'))}</div>${auctionListHtml(n)}</div>${bidRefundHtml(n)}${detailActionButtons(n)}`;const modal=$('nftDetailOverlay');prepareModalOpen(modal);modal.classList.add('show');if(!options.skipRefresh&&isOnChainNFT(n)){const ref=nftReference(n);Promise.resolve().then(async()=>{const refreshed=await refreshNFT(ref);if(refreshed)await persistConfirmedNFTSnapshot(refreshed,'detail-read');}).catch(error=>console.warn('Localized detail Marketplace refresh failed:',error));}}function closeNftDetail(ev){if(ev&&ev.target&&ev.target.id!=='nftDetailOverlay')return;if(!JNC_HISTORY_RESTORING&&history.state?.jnc&&history.state.nftRef){history.back();return;}closeNftDetailDirect();}function searchPNC(){const q=lc($('searchInput').value).trim(),box=$('searchResults');if(!q){box.classList.remove('show');box.innerHTML='';return;}const cs=[],ns=[];for(const c of PNC_STATE.collections){if(lc(c.name).includes(q)){cs.push(c);if(cs.length>=JNC_RENDER_LIMITS.search)break;}}for(const n of PNC_STATE.nfts){if(lc(n.name).includes(q)){ns.push(n);if(ns.length>=JNC_RENDER_LIMITS.search)break;}}box.innerHTML=cs.map(c=>`<div class="search-item" onclick="selectSearchCollection('${esc(c.id)}')">🏪 ${esc(c.name)}<div class="meta">${esc(t('search.collection'))}</div></div>`).join('')+ns.map(n=>`<div class="search-item" onclick="selectSearchNFT('${esc(nftReference(n))}')">🖼 ${esc(n.name)}<div class="meta">NFT</div></div>`).join('');box.classList.toggle('show',!!box.innerHTML);}
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeLegal();closeNftDetail();closeWalletModal();}});
 document.addEventListener('DOMContentLoaded',async()=>{
+  discoverWalletProviders();
   try{
     JNCRelease.banner();
     initLanguageEngine();
