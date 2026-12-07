@@ -22,7 +22,8 @@ function configContext(override) {
 }
 const stagedConfig=configContext();
 assert.equal(stagedConfig.JNCRelease.read('polygon').version,'2.24.1');
-assert.equal(stagedConfig.JNCRelease.read('bnb').version,'2.24.0');
+assert.equal(stagedConfig.JNCRelease.read('bnb').version,'2.24.1');
+assert.equal(stagedConfig.JNCRelease.requireLive('bnb').marketplace,'0x6d10a665DC3bc29B5672f51Ccc2e2aB80ffd4ed2');
 assert.equal(stagedConfig.JNCRelease.read('polygon').live,true);
 assert.equal(stagedConfig.JNCRelease.read('bnb').live,true);
 assert.equal(stagedConfig.JNCRelease.requireLive('polygon').marketplace,stagedConfig.JNC_DEPLOYMENTS.polygon.newMarketplace);
@@ -288,7 +289,8 @@ ok('both entry points share deployment settings and preserve migration safeguard
     await automatic.JNCRelease.verify('polygon',newAddress,rpcVersion(22401n));
     await assert.rejects(()=>automatic.JNCRelease.verify('polygon',newAddress,rpcVersion(22400n)),/version mismatch/);
     assert.match(automatic.JNCRelease.message('proceeds','polygon'),/automatically/);
-    assert.match(automatic.JNCRelease.message('proceeds','bnb'),/Withdraw/);
+    assert.match(automatic.JNCRelease.message('proceeds','bnb'),/automatically/);
+    assert.match(modern.JNCRelease.message('proceeds','polygon'),/Withdraw/);
     ok('new marketplace verification requires correct chain, runtime hash and version');
     const staged=fixtureConfig(d=>{for(const key of ['polygon','bnb']){d[key].newMarketplace=newAddress;d[key].runtimeCodeHash=ethers.keccak256('0x6000');}});
     await page.route('**/deployment-config.js',route=>route.fulfill({contentType:'text/javascript',body:staged}));
