@@ -120,7 +120,6 @@ const MARKETPLACE_DEPLOYMENTS=Object.freeze(Object.fromEntries(['polygon','bnb',
   const d=JNCRelease.read(key);
   return[key,Object.freeze({...d,enabled:true})];
 })));
-JNCRelease.banner();
 
 const $=id=>document.getElementById(id);
 const f={adminKey:$("adminKey"),chain:$("chain"),tokenName:$("tokenName"),tokenSymbol:$("tokenSymbol"),tokenAddress:$("tokenAddress"),decimals:$("decimals"),floorAmount:$("floorAmount"),minimumAmount:$("minimumAmount"),auctionBidIncrement:$("auctionBidIncrement"),logoFile:$("logoFile"),enabled:$("enabled")};

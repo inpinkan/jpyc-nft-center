@@ -188,7 +188,7 @@ ok('both entry points share deployment settings and preserve migration safeguard
     ok('maintenance page fits desktop and mobile');
     await page.setViewportSize({width:1440,height:1000});
     await page.goto(url+'/jnc_admin_center_v0.2.html');
-    await page.locator('aside').filter({hasText:'Marketplace更新準備中'}).first().waitFor();
+    assert.equal(await page.locator('aside').filter({hasText:/Marketplace更新準備中|Marketplace upgrade in progress|決済方法はチェーン/}).count(),0);
     await page.selectOption('#chain','polygon');
     await page.selectOption('#chain','ethereum');
     await page.locator('#onchainRuntime').filter({hasText:'Marketplace未Deploy'}).waitFor();
@@ -200,11 +200,12 @@ ok('both entry points share deployment settings and preserve migration safeguard
     assert.equal(errors.length,0,errors.join('\n'));
     ok('Admin Center loads shared release settings without script errors');
     await page.goto(url+'/');
-    await page.locator('aside').filter({hasText:'Marketplace upgrade in progress'}).first().waitFor();
+    assert.equal(await page.locator('aside').filter({hasText:/Marketplace更新準備中|Marketplace upgrade in progress|決済方法はチェーン/}).count(),0);
+    assert.equal(await page.locator('button[onclick*=marketplace-tools]').count(),1);
     await page.waitForTimeout(200);
     assert.equal(errors.length,0,errors.join('\n'));
     await page.screenshot({path:path.join(root,'test-results/market-desktop.png'),fullPage:true});
-    ok('NFT Center loads with maintenance banner and no uncaught script errors');
+    ok('NFT Center omits the top banner and retains tools in the menu without script errors');
     const wallets=await page.evaluate(async()=>{
       const requests=[];
       const provider=name=>({

@@ -122,15 +122,5 @@
       throw Error('Previous marketplace runtime mismatch');
     }
   }
-  function banner(parent = document.body) {
-    const box = document.createElement('aside');
-    box.style.cssText = 'padding:12px 18px;background:#edf5ff;color:#173c65;border-bottom:1px solid #b9d0ed;font:14px/1.7 sans-serif;position:relative;z-index:5';
-    const pending = Object.keys(deployments).filter(k => !read(k).live).map(k => read(k).name);
-    const span = document.createElement('span');
-    const link = document.createElement('a'); link.href='/marketplace-tools.html';
-    const update=()=>{span.textContent=pending.length?pending.join(' / ')+': '+message('pending'):message('proceeds')+' ';link.textContent=message('link');};
-    update();new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-    box.append(span, link); parent.prepend(box);
-  }
-  global.JNCRelease = Object.freeze({ version:'2.24.0', deployments:Object.freeze(deployments), entry, read, requireLive, verify, verifyPreviousListing, banner, message });
+  global.JNCRelease = Object.freeze({ version:'2.24.0', deployments:Object.freeze(deployments), entry, read, requireLive, verify, verifyPreviousListing, message });
 })(window);
